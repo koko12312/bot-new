@@ -144,7 +144,15 @@ STRINGS = {
         'sub_cancelled_title': "🛑 *Subscription Cancelled*",
         'sub_enabled_title': "🔄 *Auto-Renewal Enabled*",
         'unknown_input': "I didn't understand that. Use the menu or /help to see available commands.",
-        'help_title': "📖 *Available Commands:*\n\n/start - Main menu\n/profile - View balance and referral link\n/deposit - Add funds to your account\n/rent - Purchase a WhatsApp rental\n/mynumbers - Manage numbers & get codes\n/sync - Refresh numbers status\n/help - Show this message"
+        'help_title': "📖 *Available Commands:*\n\n/start - Main menu\n/profile - View balance and referral link\n/deposit - Add funds to your account\n/rent - Purchase a WhatsApp rental\n/mynumbers - Manage numbers & get codes\n/sync - Refresh numbers status\n/help - Show this message",
+        'btn_history': "📜 Number History",
+        'history_title': "📜 *Number History* _(Refunded / Canceled / Expired)_:",
+        'history_empty': "You have no refunded, canceled, or expired numbers in your history.",
+        'status_refunded': "💸 Refunded",
+        'status_canceled': "🛑 Canceled",
+        'status_expired': "⌛ Expired",
+        'label_status': "📌 Status",
+        'label_date': "🗓 Date"
     },
     'ar': {
         'welcome': "👋 *أهلاً بك، {name}!*\n\n💰 *الرصيد:* {balance}\n\n🚀 اختر خيارًا أدناه للبدء أو استخدم الأوامر في القائمة.\n\n🎁 *برنامج الإحالة:* شارك رابطك واربح {bonus}$ عند أول إيداع لصديقك!\n🔗 {link}",
@@ -218,7 +226,15 @@ STRINGS = {
         'sub_cancelled_title': "🛑 *تم إلغاء الاشتراك*",
         'sub_enabled_title': "🔄 *تم تفعيل التجديد*",
         'unknown_input': "لم أفهم ذلك. استخدم القائمة أو /help لعرض الأوامر المتاحة.",
-        'help_title': "📖 *الأوامر المتاحة:*\n\n/start - القائمة الرئيسية\n/profile - عرض رصيدك ورابط الإحالة\n/deposit - شحن رصيد في حسابك\n/rent - استئجار رقم واتساب\n/mynumbers - إدارة أرقامك واستلام الأكواد\n/sync - تحديث حالة الأرقام\n/help - عرض هذه التعليمات"
+        'help_title': "📖 *الأوامر المتاحة:*\n\n/start - القائمة الرئيسية\n/profile - عرض رصيدك ورابط الإحالة\n/deposit - شحن رصيد في حسابك\n/rent - استئجار رقم واتساب\n/mynumbers - إدارة أرقامك واستلام الأكواد\n/sync - تحديث حالة الأرقام\n/help - عرض هذه التعليمات",
+        'btn_history': "📜 سجل الأرقام",
+        'history_title': "📜 *سجل الأرقام* _(المسترجعة / الملغاة / المنتهية)_:",
+        'history_empty': "لا يوجد لديك أي أرقام مسترجعة أو ملغاة أو منتهية في السجل.",
+        'status_refunded': "💸 مسترجع",
+        'status_canceled': "🛑 ملغي",
+        'status_expired': "⌛ منتهي",
+        'label_status': "📌 الحالة",
+        'label_date': "🗓 التاريخ"
     }
 }
 

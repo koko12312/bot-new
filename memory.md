@@ -178,3 +178,11 @@ ead_email supporting direct inbox reading via App Passwords for both krambek321
 - **Permanent Keep-Alive Setup:**
   - Suspended unused Render service `match-pop-multiplayer` (`srv-damj9n942hec739b8cf0`) so stray traffic cannot burn into the workspace's 750 free hours/month.
   - Added `.github/workflows/keep-alive.yml` on public repo `koko12312/bot-new` (unlimited free Actions minutes) pinging `https://bot-new-1q2t.onrender.com/` every 8 minutes (`*/8 * * * *`) with `workflow_dispatch` support.
+
+## 13. Auto-Renew Ghost Alert Fix & Customer Number History (2026-12-27)
+- **Ghost Alert Fix (`sync_and_renew_worker` in `src/handlers.py`):**
+  - Restricted worker query strictly to `WHERE status IN ('active', 'renewableActive')` instead of `NOT IN ('deleted', 'expired', 'canceled')` so `renewableRefunded` / `renewableExpired` records are never polled.
+  - Moved live `details.state.value` status sync **before** renewal/deduction/alert logic; skips any number whose live state is no longer `active` or `renewableActive`.
+- **Customer Number History (`src/config.py`, `src/database.py`, `src/handlers.py`):**
+  - Added `get_user_number_history(user_id, limit=20)` in `src/database.py`.
+  - Added `number_history` handler and `📜 Number History` (`callback_data="main_history"`) button inside `/mynumbers` (shown both when active numbers exist and when empty) with full English and Arabic localization showing Refunded, Canceled, and Expired numbers with dates.

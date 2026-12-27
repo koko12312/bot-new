@@ -645,6 +645,15 @@ def get_user_numbers(user_id: int):
     conn.close()
     return rows
 
+def get_user_number_history(user_id: int, limit: int = 20):
+    conn = get_db_connection()
+    rows = conn.execute(
+        "SELECT * FROM numbers WHERE user_id = ? AND status NOT IN ('active', 'renewableActive') ORDER BY created_at DESC LIMIT ?",
+        (user_id, limit)
+    ).fetchall()
+    conn.close()
+    return rows
+
 def get_number_record(number_id: int, user_id: int):
     conn = get_db_connection()
     row = conn.execute("SELECT * FROM numbers WHERE id = ? AND user_id = ?", (number_id, user_id)).fetchone()

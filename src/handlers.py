@@ -253,17 +253,18 @@ async def mynumbers(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
 
     numbers = await asyncio.to_thread(get_user_numbers, user_id)
+    history_markup = InlineKeyboardMarkup([[InlineKeyboardButton(s['btn_history'], callback_data="main_history")]])
     if not numbers:
         if update.callback_query:
-            await update.callback_query.edit_message_text(s['mynumbers_empty'])
+            await update.callback_query.edit_message_text(s['mynumbers_empty'], reply_markup=history_markup)
         else:
-            await update.effective_message.reply_text(s['mynumbers_empty'])
+            await update.effective_message.reply_text(s['mynumbers_empty'], reply_markup=history_markup)
         return
 
     if update.callback_query:
-        await update.callback_query.edit_message_text(s['mynumbers_title'], parse_mode='Markdown')
+        await update.callback_query.edit_message_text(s['mynumbers_title'], reply_markup=history_markup, parse_mode='Markdown')
     else:
-        await update.effective_message.reply_text(s['mynumbers_title'], parse_mode='Markdown')
+        await update.effective_message.reply_text(s['mynumbers_title'], reply_markup=history_markup, parse_mode='Markdown')
 
     for raw_number in numbers:
         number = await asyncio.to_thread(sync_single_number, raw_number)
@@ -313,6 +314,48 @@ async def mynumbers(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
         reply_markup = InlineKeyboardMarkup(buttons)
         await update.effective_message.reply_text(text, reply_markup=reply_markup, parse_mode='Markdown')
+
+async def number_history(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user_id = update.effective_user.id
+    user = await asyncio.to_thread(get_user, user_id)
+    lang = user['language'] if user and user['language'] else 'en'
+    s = STRINGS[lang]
+    if not user:
+        await update.effective_message.reply_text(s['no_account'])
+        return
+
+    history_rows = await asyncio.to_thread(get_user_number_history, user_id)
+    back_markup = InlineKeyboardMarkup([[InlineKeyboardButton(s['btn_numbers'], callback_data="main_numbers")]])
+
+    if not history_rows:
+        if update.callback_query:
+            await update.callback_query.edit_message_text(s['history_empty'], reply_markup=back_markup)
+        else:
+            await update.effective_message.reply_text(s['history_empty'], reply_markup=back_markup)
+        return
+
+    lines = [s['history_title'], ""]
+    for row in history_rows:
+        st_raw = (row['status'] or '').lower()
+        if 'refund' in st_raw:
+            st_label = s['status_refunded']
+        elif 'expir' in st_raw:
+            st_label = s['status_expired']
+        else:
+            st_label = s['status_canceled']
+
+        date_str = row['created_at'][:10] if row['created_at'] else s['label_unknown']
+        service_str = (row['service'] or 'whatsapp').capitalize()
+        lines.append(
+            f"• `+{row['number']}` — {service_str}\n"
+            f"  {s['label_status']}: {st_label} | {s['label_date']}: `{date_str}`"
+        )
+
+    msg_text = "\n".join(lines)
+    if update.callback_query:
+        await update.callback_query.edit_message_text(msg_text, reply_markup=back_markup, parse_mode='Markdown')
+    else:
+        await update.effective_message.reply_text(msg_text, reply_markup=back_markup, parse_mode='Markdown')
 
 async def sync_numbers_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id
@@ -752,9 +795,9 @@ def sync_and_renew_worker(app: Application, loop: asyncio.AbstractEventLoop):
     try:
         logging.info("Checking for auto-renewals and syncing numbers for all providers (Background Thread)...")
         conn = get_db_connection()
-        # Find all numbers that aren't marked as deleted/inactive
+        # Only check active / renewableActive numbers so refunded/expired/canceled records never trigger alerts
         numbers = conn.execute(
-            "SELECT * FROM numbers WHERE status NOT IN ('deleted', 'expired', 'canceled')"
+            "SELECT * FROM numbers WHERE status IN ('active', 'renewableActive')"
         ).fetchall()
         conn.close()
 
@@ -787,6 +830,18 @@ def sync_and_renew_worker(app: Application, loop: asyncio.AbstractEventLoop):
                             conn.close()
                         else:
                             logging.error(f"Failed to sync TextVerified details for {num['number']} (temporary error): {e}")
+                        continue
+
+                    # 0. Sync Status FIRST — skip renewal/alerts if number is no longer active
+                    current_tv_status = details.state.value
+                    if current_tv_status != num['status']:
+                        logging.info(f"Status changed for {num['number']}: {num['status']} -> {current_tv_status}")
+                        conn = get_db_connection()
+                        conn.execute("UPDATE numbers SET status = ? WHERE id = ?", (current_tv_status, num['id']))
+                        conn.commit()
+                        conn.close()
+                    if current_tv_status not in ('active', 'renewableActive'):
+                        logging.info(f"Skipping renewal checks for non-active TV number {num['number']} (status: {current_tv_status}).")
                         continue
 
                     # 1. Sync Auto-Renew Status from Server
@@ -913,15 +968,6 @@ def sync_and_renew_worker(app: Application, loop: asyncio.AbstractEventLoop):
                                     update_number_expiry(num['id'], tv_expiry)
                             else:
                                 update_number_expiry(num['id'], tv_expiry)
-
-                    # 2. Sync Status
-                    current_tv_status = details.state.value
-                    if current_tv_status != num['status']:
-                        logging.info(f"Status changed for {num['number']}: {num['status']} -> {current_tv_status}")
-                        conn = get_db_connection()
-                        conn.execute("UPDATE numbers SET status = ? WHERE id = ?", (current_tv_status, num['id']))
-                        conn.commit()
-                        conn.close()
                 
                 elif provider == 'pva':
                     # PVADeals renewal logic aligned with TextVerified
@@ -1599,6 +1645,9 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
     if data == 'main_numbers':
         await mynumbers(update, context)
+        return
+    if data == 'main_history':
+        await number_history(update, context)
         return
 
     if data.startswith('admin_code_') or data.startswith('admin_refund_') or data.startswith('admin_cancel_') or data.startswith('admin_enable_'):
