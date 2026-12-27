@@ -186,3 +186,6 @@ ead_email supporting direct inbox reading via App Passwords for both krambek321
 - **Customer Number History (`src/config.py`, `src/database.py`, `src/handlers.py`):**
   - Added `get_user_number_history(user_id, limit=20)` in `src/database.py`.
   - Added `number_history` handler and `📜 Number History` (`callback_data="main_history"`) button inside `/mynumbers` (shown both when active numbers exist and when empty) with full English and Arabic localization showing Refunded, Canceled, and Expired numbers with dates.
+- **Admin User Number History (`src/handlers.py`):**
+  - Added `📜 Number History` (`callback_data="admin_num_history_{target_user_id}"`) button to `admin_nums_menu` (Manage Numbers menu per user).
+  - Displays up to 20 refunded/canceled/expired numbers for the selected user with provider (`TV`/`PVA`), readable + raw status, date, and verification ID.

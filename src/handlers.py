@@ -778,6 +778,7 @@ async def admin_nums_menu(update: Update, context: ContextTypes.DEFAULT_TYPE, ta
     keyboard = [
         [InlineKeyboardButton("➕ Link New Number", callback_data=f"admin_addnum_prompt_{target_user_id}")],
         [InlineKeyboardButton("🗑 Remove Existing Number", callback_data=f"admin_removenum_prompt_{target_user_id}")],
+        [InlineKeyboardButton("📜 Number History", callback_data=f"admin_num_history_{target_user_id}")],
         [InlineKeyboardButton("🔙 Back to User", callback_data=f"admin_user_manage_{target_user_id}")]
     ]
     reply_markup = InlineKeyboardMarkup(keyboard)
@@ -1229,6 +1230,53 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
             f"Please **type the exact amount** in chat (e.g. `12.5` or `3`), or select a quick preset below:"
         )
         await query.edit_message_text(msg_text, reply_markup=reply_markup, parse_mode='Markdown')
+        return
+
+    if data.startswith('admin_num_history_'):
+        if not is_admin(user_id):
+            await query.answer("Access denied.", show_alert=True)
+            return
+        t_id = int(data.split('_')[3])
+        target_user = await asyncio.to_thread(get_user, t_id)
+        t_label = (target_user['first_name'] or target_user['username'] or str(t_id)) if target_user else str(t_id)
+        history_rows = await asyncio.to_thread(get_user_number_history, t_id)
+
+        keyboard = [
+            [InlineKeyboardButton("🔙 Back to Manage Numbers", callback_data=f"admin_nums_menu_{t_id}")],
+            [InlineKeyboardButton("👤 Back to User", callback_data=f"admin_user_manage_{t_id}")]
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+
+        if not history_rows:
+            await query.edit_message_text(
+                f"📜 *Number History for `{t_label}` (`{t_id}`)*\n\nNo refunded, canceled, or expired numbers found.",
+                reply_markup=reply_markup,
+                parse_mode='Markdown'
+            )
+            return
+
+        lines = [f"📜 *Number History for `{t_label}` (`{t_id}`)*", ""]
+        for row in history_rows:
+            st_raw = row['status'] or 'unknown'
+            st_lower = st_raw.lower()
+            if 'refund' in st_lower:
+                st_label = "💸 Refunded"
+            elif 'expir' in st_lower:
+                st_label = "⌛ Expired"
+            else:
+                st_label = "🛑 Canceled"
+
+            prov_raw = (row['provider'] or 'tv').upper()
+            prov_label = "TV" if prov_raw in ('TEXTVERIFIED', 'TV') else prov_raw
+            date_str = row['created_at'][:10] if row['created_at'] else "Unknown"
+            v_id = row['verification_id'] or "N/A"
+            lines.append(
+                f"• `+{row['number']}` ({prov_label})\n"
+                f"  {st_label} (`{st_raw}`) | 🗓 `{date_str}`\n"
+                f"  ID: `{v_id}`"
+            )
+
+        await query.edit_message_text("\n".join(lines), reply_markup=reply_markup, parse_mode='Markdown')
         return
 
     if data.startswith('admin_view_nums_'):
