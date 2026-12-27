@@ -1,0 +1,17 @@
+name: Keep Render Bot Alive
+
+on:
+  schedule:
+    # Ping every 8 minutes to stay safely under Render's 15-minute idle spin-down
+    - cron: '*/8 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping Render health endpoint
+        run: |
+          curl -fsS --max-time 60 --retry 2 --retry-delay 5 https://bot-new-1q2t.onrender.com/
+          echo ""
